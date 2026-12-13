@@ -23,41 +23,41 @@ var (
 )
 
 type SourceSpec struct {
-	SHA256   string `yaml:"sha256"`
-	LayoutID string `yaml:"layoutId"`
+	SHA256   string `yaml:"sha256" json:"sha256"`
+	LayoutID string `yaml:"layoutId" json:"layoutId"`
 }
 
 type ArtifactSpec struct {
-	Role   string `yaml:"role"`
-	File   string `yaml:"file"`
-	SHA256 string `yaml:"sha256"`
+	Role   string `yaml:"role" json:"role"`
+	File   string `yaml:"file" json:"file"`
+	SHA256 string `yaml:"sha256" json:"sha256"`
 }
 
 type ReviewedSpec struct {
-	Vendor              string `yaml:"vendor,omitempty"`
-	Model               string `yaml:"model,omitempty"`
-	HardwareRevision    string `yaml:"hardwareRevision,omitempty"`
-	CertificationNumber string `yaml:"certificationNumber,omitempty"`
-	Status              string `yaml:"status,omitempty"` // "confirmed", "unreviewed"
+	Vendor              string `yaml:"vendor,omitempty" json:"vendor,omitempty"`
+	Model               string `yaml:"model,omitempty" json:"model,omitempty"`
+	HardwareRevision    string `yaml:"hardwareRevision,omitempty" json:"hardwareRevision,omitempty"`
+	CertificationNumber string `yaml:"certificationNumber,omitempty" json:"certificationNumber,omitempty"`
+	Status              string `yaml:"status,omitempty" json:"status,omitempty"` // "confirmed", "unreviewed"
 }
 
 type OCRSpec struct {
-	Status               string   `yaml:"status,omitempty"` // "success", "unavailable", "no_match", "not_run"
-	Error                string   `yaml:"error,omitempty"`
-	CertificationNumbers []string `yaml:"certificationNumbers,omitempty"`
+	Status               string   `yaml:"status,omitempty" json:"status,omitempty"` // "success", "unavailable", "no_match", "not_run"
+	Error                string   `yaml:"error,omitempty" json:"error,omitempty"`
+	CertificationNumbers []string `yaml:"certificationNumbers,omitempty" json:"certificationNumbers,omitempty"`
 }
 
 type ObservationsSpec struct {
-	OCRCandidates OCRSpec      `yaml:"ocrCandidates,omitempty"`
-	Reviewed      ReviewedSpec `yaml:"reviewed,omitempty"`
+	OCRCandidates OCRSpec      `yaml:"ocrCandidates,omitempty" json:"ocrCandidates,omitempty"`
+	Reviewed      ReviewedSpec `yaml:"reviewed,omitempty" json:"reviewed,omitempty"`
 }
 
 type RegulatoryBundle struct {
-	Version      string           `yaml:"version"`
-	GeneratedAt  time.Time        `yaml:"generatedAt"`
-	Source       SourceSpec       `yaml:"source"`
-	Artifacts    []ArtifactSpec   `yaml:"artifacts"`
-	Observations ObservationsSpec `yaml:"observations,omitempty"`
+	Version      string           `yaml:"version" json:"version"`
+	GeneratedAt  time.Time        `yaml:"generatedAt" json:"generatedAt"`
+	Source       SourceSpec       `yaml:"source" json:"source"`
+	Artifacts    []ArtifactSpec   `yaml:"artifacts" json:"artifacts"`
+	Observations ObservationsSpec `yaml:"observations,omitempty" json:"observations,omitempty"`
 }
 
 // Validate performs structural and semantic integrity checks on the bundle.

@@ -54,8 +54,13 @@ func verifyOperation() *Operation {
 			if !result.OK {
 				return fmt.Errorf("verification failed: %v", result.Errors)
 			}
-			fmt.Fprintln(ctx.Stdout, "OK")
-			return nil
+			return printJSON(ctx.Stdout, struct {
+				OK       bool   `json:"ok"`
+				Manifest string `json:"manifest"`
+			}{
+				OK:       true,
+				Manifest: path,
+			})
 		},
 	}
 
@@ -91,8 +96,25 @@ func verifyOperation() *Operation {
 			if !result.OK() {
 				return fmt.Errorf("commit verification failed: %v", result.Errors)
 			}
-			fmt.Fprintln(ctx.Stdout, "OK")
-			return nil
+			warnings := result.Warnings
+			if warnings == nil {
+				warnings = []string{}
+			}
+			return printJSON(ctx.Stdout, struct {
+				OK             bool     `json:"ok"`
+				Repo           string   `json:"repo"`
+				Revision       string   `json:"revision"`
+				Profile        string   `json:"profile,omitempty"`
+				ReviewRequired bool     `json:"review_required"`
+				Warnings       []string `json:"warnings"`
+			}{
+				OK:             true,
+				Repo:           opts.Repo,
+				Revision:       revision,
+				Profile:        opts.Profile,
+				ReviewRequired: result.ReviewRequired,
+				Warnings:       warnings,
+			})
 		},
 	}
 
@@ -124,8 +146,17 @@ func verifyOperation() *Operation {
 			if err := releaseverify.Verify(manifestPath, sumsPath, provPath); err != nil {
 				return err
 			}
-			fmt.Fprintln(ctx.Stdout, "OK")
-			return nil
+			return printJSON(ctx.Stdout, struct {
+				OK         bool   `json:"ok"`
+				Manifest   string `json:"manifest"`
+				Checksums  string `json:"checksums"`
+				Provenance string `json:"provenance"`
+			}{
+				OK:         true,
+				Manifest:   manifestPath,
+				Checksums:  sumsPath,
+				Provenance: provPath,
+			})
 		},
 	}
 

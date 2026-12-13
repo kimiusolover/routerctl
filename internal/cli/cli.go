@@ -2,30 +2,19 @@ package cli
 
 import (
 	"encoding/json"
-	"errors"
 	"fmt"
 	"io"
 	"os"
 	"strings"
 
 	"github.com/spf13/pflag"
-	"gopkg.in/yaml.v3"
 )
 
 type BuildInfo struct {
-	Version string
-	Commit  string
-	Date    string
+	Version string `json:"version"`
+	Commit  string `json:"commit"`
+	Date    string `json:"date"`
 }
-
-type OutputFormat string
-
-const (
-	FormatDefault OutputFormat = ""
-	FormatJSON    OutputFormat = "json"
-	FormatYAML    OutputFormat = "yaml"
-	FormatText    OutputFormat = "text"
-)
 
 // Context carries I/O streams and build metadata for a single CLI invocation.
 type Context struct {
@@ -72,30 +61,6 @@ func printJSON(w io.Writer, v any) error {
 	return enc.Encode(v)
 }
 
-func printYAML(w io.Writer, v any) error {
-	data, err := yaml.Marshal(v)
-	if err != nil {
-		return err
-	}
-	_, err = fmt.Fprint(w, string(data))
-	return err
-}
-
-func printStructured(w io.Writer, v any, requested, fallback OutputFormat) error {
-	format := requested
-	if format == FormatDefault {
-		format = fallback
-	}
-	switch OutputFormat(strings.ToLower(string(format))) {
-	case FormatJSON:
-		return printJSON(w, v)
-	case FormatYAML:
-		return printYAML(w, v)
-	default:
-		return fmt.Errorf("unsupported format %q (expected json or yaml)", requested)
-	}
-}
-
 func resolveSingleFile(flagVal string, posArgs []string, label string) (string, error) {
 	flagVal = strings.TrimSpace(flagVal)
 	if flagVal != "" && len(posArgs) > 0 {
@@ -125,18 +90,4 @@ func requireFlags(fs *pflag.FlagSet, names ...string) error {
 		return fmt.Errorf("missing required option(s): %s", strings.Join(missing, ", "))
 	}
 	return nil
-}
-
-func parseOutputFormat(raw string) (OutputFormat, error) {
-	v := strings.ToLower(strings.TrimSpace(raw))
-	switch v {
-	case "":
-		return FormatDefault, nil
-	case "json":
-		return FormatJSON, nil
-	case "yaml", "yml":
-		return FormatYAML, nil
-	default:
-		return "", errors.New("format must be json or yaml")
-	}
 }

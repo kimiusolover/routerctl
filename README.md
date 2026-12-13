@@ -80,9 +80,10 @@ current input line.
 `routerctl` uses an order-independent, `pacman`-style option model where
 **uppercase flags select one operation** (`-I`, `-P`, `-B`, `-S`, `-V`, `-G`,
 `-R`, `-T`, `-W`) and **lowercase flags supply scoped modes and parameters**
-(`-f`, `-r`, `-m`, `-o`, etc.). Combine `-h` with any operation (e.g.
-`routerctl -G -h`, `routerctl -Gc -h`) for scoped help. All legacy subcommand
-forms remain supported for scripts and CI compatibility.
+(`-f`, `-r`, `-m`, etc.). All command outputs are unified to JSON on stdout
+(except `-h`/`--help` and interactive prompts). Combine `-h` with any operation
+(e.g. `routerctl -G -h`, `routerctl -Gc -h`) for scoped help. All legacy
+subcommand forms remain supported for scripts and CI compatibility.
 
 ```sh
 go run ./cmd/routerctl -v

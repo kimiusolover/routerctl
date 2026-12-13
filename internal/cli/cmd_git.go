@@ -2,7 +2,6 @@ package cli
 
 import (
 	"errors"
-	"fmt"
 	"strings"
 
 	"github.com/example/routerctl/internal/gitops"
@@ -10,8 +9,7 @@ import (
 )
 
 type gitStatusOptions struct {
-	Repo   string
-	Format string
+	Repo string
 }
 
 type gitWriteOptions struct {
@@ -60,12 +58,11 @@ func gitOperation() *Operation {
 		Short:     's',
 		Long:      "status",
 		Summary:   "Inspect local Git branch and worktree status",
-		UsageLine: "routerctl -Gs [-r <repo>] [-o json|yaml]",
+		UsageLine: "routerctl -Gs [-r <repo>]",
 		NewFlags: func() (*pflag.FlagSet, any) {
 			opts := &gitStatusOptions{}
 			fs := pflag.NewFlagSet("routerctl -Gs", pflag.ContinueOnError)
 			fs.StringVarP(&opts.Repo, "repo", "r", ".", "Git repository path")
-			fs.StringVarP(&opts.Format, "format", "o", "", "Output format (json or yaml)")
 			return fs, opts
 		},
 		Run: func(ctx *Context, raw any, posArgs []string) error {
@@ -73,15 +70,11 @@ func gitOperation() *Operation {
 				return errors.New("usage: routerctl -Gs [-r <path>]")
 			}
 			opts := raw.(*gitStatusOptions)
-			format, err := parseOutputFormat(opts.Format)
-			if err != nil {
-				return err
-			}
 			status, err := gitops.StatusAt(opts.Repo)
 			if err != nil {
 				return err
 			}
-			return printStructured(ctx.Stdout, status, format, FormatJSON)
+			return printJSON(ctx.Stdout, status)
 		},
 	}
 
@@ -105,12 +98,15 @@ func gitOperation() *Operation {
 			if err != nil {
 				return err
 			}
-			if commitMessage == "" {
-				fmt.Fprintln(ctx.Stdout, "clean")
-			} else {
-				fmt.Fprintln(ctx.Stdout, commitMessage)
-			}
-			return nil
+			return printJSON(ctx.Stdout, struct {
+				Clean   bool   `json:"clean"`
+				DryRun  bool   `json:"dry_run"`
+				Message string `json:"message,omitempty"`
+			}{
+				Clean:   commitMessage == "",
+				DryRun:  opts.DryRun,
+				Message: commitMessage,
+			})
 		},
 	}
 
@@ -134,12 +130,17 @@ func gitOperation() *Operation {
 			if err != nil {
 				return err
 			}
-			if commitMessage == "" {
-				fmt.Fprintln(ctx.Stdout, "synced (no local changes)")
-			} else {
-				fmt.Fprintf(ctx.Stdout, "synced: %s\n", commitMessage)
-			}
-			return nil
+			return printJSON(ctx.Stdout, struct {
+				Synced  bool   `json:"synced"`
+				Clean   bool   `json:"clean"`
+				DryRun  bool   `json:"dry_run"`
+				Message string `json:"message,omitempty"`
+			}{
+				Synced:  true,
+				Clean:   commitMessage == "",
+				DryRun:  opts.DryRun,
+				Message: commitMessage,
+			})
 		},
 	}
 

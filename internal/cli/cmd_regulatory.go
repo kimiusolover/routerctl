@@ -48,12 +48,10 @@ type regImportOptions struct {
 	Authority string
 	File      string
 	Bundle    string
-	Format    string
 }
 
 type regSingleFileOptions struct {
-	File   string
-	Format string
+	File string
 }
 
 type regExplainOptions struct {
@@ -72,7 +70,6 @@ type regBundleCreateOptions struct {
 	Vendor         string
 	Model          string
 	Revision       string
-	Format         string
 }
 
 type regLabelExtractOptions struct {
@@ -93,7 +90,6 @@ type regLabelExtractOptions struct {
 	RunOCR      bool
 	NoOCR       bool
 	Crops       cropList
-	Format      string
 	fs          *pflag.FlagSet
 }
 
@@ -113,15 +109,10 @@ func regulatoryOperation() *Operation {
 			fs.StringVarP(&opts.Authority, "authority", "a", "mic", "Regulatory authority adapter (mic)")
 			fs.StringVarP(&opts.File, "file", "f", "", "Local certification document (.pdf or .txt)")
 			fs.StringVar(&opts.Bundle, "bundle", "", "Reviewed regulatory evidence bundle (.json or .yaml)")
-			fs.StringVarP(&opts.Format, "format", "o", "", "Output format (json or yaml)")
 			return fs, opts
 		},
 		Run: func(ctx *Context, raw any, posArgs []string) error {
 			opts := raw.(*regImportOptions)
-			format, err := parseOutputFormat(opts.Format)
-			if err != nil {
-				return err
-			}
 			authority := strings.ToLower(strings.TrimSpace(opts.Authority))
 			if authority != "mic" {
 				return fmt.Errorf("regulatory import: unsupported authority %q (supported: mic)", opts.Authority)
@@ -130,7 +121,7 @@ func regulatoryOperation() *Operation {
 				if opts.File != "" || len(posArgs) > 0 {
 					return errors.New("regulatory import: --bundle cannot be combined with -f/--file or positional document")
 				}
-				return runMICImportBundle(ctx, opts.Bundle, format)
+				return runMICImportBundle(ctx, opts.Bundle)
 			}
 			docPath, err := resolveSingleFile(opts.File, posArgs, "MIC document")
 			if err != nil {
@@ -148,7 +139,7 @@ func regulatoryOperation() *Operation {
 			if err != nil {
 				return err
 			}
-			return printStructured(ctx.Stdout, record, format, FormatJSON)
+			return printJSON(ctx.Stdout, record)
 		},
 	}
 
@@ -178,8 +169,13 @@ func regulatoryOperation() *Operation {
 			if err := validate.Record(record); err != nil {
 				return err
 			}
-			fmt.Fprintln(ctx.Stdout, "OK")
-			return nil
+			return printJSON(ctx.Stdout, struct {
+				OK     bool   `json:"ok"`
+				Record string `json:"record"`
+			}{
+				OK:     true,
+				Record: path,
+			})
 		},
 	}
 
@@ -188,21 +184,16 @@ func regulatoryOperation() *Operation {
 		Short:     'd',
 		Long:      "derive",
 		Summary:   "Derive minimal constraints from certified_max observations",
-		UsageLine: "routerctl -Rd -f <record.json> [-o json|yaml]",
+		UsageLine: "routerctl -Rd -f <record.json>",
 		Prompts:   []PromptSpec{{Label: "Certification record path", Flag: "-f", Required: true}},
 		NewFlags: func() (*pflag.FlagSet, any) {
 			opts := &regSingleFileOptions{}
 			fs := pflag.NewFlagSet("routerctl -Rd", pflag.ContinueOnError)
 			fs.StringVarP(&opts.File, "file", "f", "", "Certification record JSON path")
-			fs.StringVarP(&opts.Format, "format", "o", "", "Output format (json or yaml)")
 			return fs, opts
 		},
 		Run: func(ctx *Context, raw any, posArgs []string) error {
 			opts := raw.(*regSingleFileOptions)
-			format, err := parseOutputFormat(opts.Format)
-			if err != nil {
-				return err
-			}
 			path, err := resolveSingleFile(opts.File, posArgs, "certification record")
 			if err != nil {
 				return err
@@ -215,7 +206,7 @@ func regulatoryOperation() *Operation {
 			if err != nil {
 				return err
 			}
-			return printStructured(ctx.Stdout, derived, format, FormatJSON)
+			return printJSON(ctx.Stdout, derived)
 		},
 	}
 
@@ -250,8 +241,15 @@ func regulatoryOperation() *Operation {
 			if err != nil {
 				return err
 			}
-			fmt.Fprint(ctx.Stdout, text)
-			return nil
+			return printJSON(ctx.Stdout, struct {
+				File        string `json:"file"`
+				Key         string `json:"key"`
+				Explanation string `json:"explanation"`
+			}{
+				File:        derivedPath,
+				Key:         key,
+				Explanation: strings.TrimRight(text, "\n"),
+			})
 		},
 	}
 
@@ -281,12 +279,22 @@ func regulatoryOperation() *Operation {
 			if err := profile.Validate(p); err != nil {
 				return err
 			}
-			if !p.TXPermitted() {
-				fmt.Fprintln(ctx.Stdout, "VALID: TX DENIED (evidence is not verified)")
-				return nil
+			permitted := p.TXPermitted()
+			message := "VALID: TX may be evaluated against runtime hardware/driver constraints"
+			if !permitted {
+				message = "VALID: TX DENIED (evidence is not verified)"
 			}
-			fmt.Fprintln(ctx.Stdout, "VALID: TX may be evaluated against runtime hardware/driver constraints")
-			return nil
+			return printJSON(ctx.Stdout, struct {
+				Valid       bool   `json:"valid"`
+				TXPermitted bool   `json:"tx_permitted"`
+				Profile     string `json:"profile"`
+				Message     string `json:"message"`
+			}{
+				Valid:       true,
+				TXPermitted: permitted,
+				Profile:     path,
+				Message:     message,
+			})
 		},
 	}
 
@@ -321,7 +329,6 @@ func regulatoryOperation() *Operation {
 			fs.StringVar(&opts.Vendor, "vendor", "", "Device vendor")
 			fs.StringVar(&opts.Model, "model", "", "Device model")
 			fs.StringVar(&opts.Revision, "revision", "", "Hardware revision")
-			fs.StringVarP(&opts.Format, "format", "o", "", "Output format (json or yaml)")
 			return fs, opts
 		},
 		Run: func(ctx *Context, raw any, posArgs []string) error {
@@ -329,10 +336,6 @@ func regulatoryOperation() *Operation {
 				return errors.New("bundle create: unexpected positional arguments")
 			}
 			opts := raw.(*regBundleCreateOptions)
-			format, err := parseOutputFormat(opts.Format)
-			if err != nil {
-				return err
-			}
 			required := []struct{ name, val string }{
 				{"--authority", opts.Authority},
 				{"--number", opts.Number},
@@ -362,7 +365,7 @@ func regulatoryOperation() *Operation {
 			if err != nil {
 				return err
 			}
-			return printStructured(ctx.Stdout, bundle, format, FormatJSON)
+			return printJSON(ctx.Stdout, bundle)
 		},
 	}
 
@@ -410,7 +413,6 @@ func regulatoryOperation() *Operation {
 			fs.StringVar(&opts.OCRLang, "ocr-lang", "eng", "OCR language")
 			fs.BoolVar(&opts.OCROptional, "ocr-optional", false, "Do not fail if OCR candidate extraction fails")
 			fs.Var(&opts.Crops, "crop", "Crop specification in format role=WxH+X+Y")
-			fs.StringVar(&opts.Format, "format", "", "Output format (yaml or json)")
 			return fs, opts
 		},
 		Run: func(ctx *Context, raw any, posArgs []string) error {
@@ -443,8 +445,13 @@ func regulatoryOperation() *Operation {
 			if _, err := label.VerifyBundleDirectory(dir); err != nil {
 				return err
 			}
-			fmt.Fprintln(ctx.Stdout, "OK")
-			return nil
+			return printJSON(ctx.Stdout, struct {
+				OK        bool   `json:"ok"`
+				BundleDir string `json:"bundle_dir"`
+			}{
+				OK:        true,
+				BundleDir: dir,
+			})
 		},
 	}
 
@@ -467,7 +474,7 @@ func regulatoryOperation() *Operation {
 	}
 }
 
-func runMICImportBundle(ctx *Context, bundlePath string, format OutputFormat) error {
+func runMICImportBundle(ctx *Context, bundlePath string) error {
 	bundle, err := regulatory.ReadBundle(bundlePath)
 	if err != nil {
 		return err
@@ -490,7 +497,7 @@ func runMICImportBundle(ctx *Context, bundlePath string, format OutputFormat) er
 		if err := mic.MatchesDevice(record, bundle.Device); err != nil {
 			return err
 		}
-		return printStructured(ctx.Stdout, record, format, FormatJSON)
+		return printJSON(ctx.Stdout, record)
 	}
 	return errors.New("mic: bundle has no test_report document")
 }
@@ -512,10 +519,6 @@ func resolveExplainInputs(opts *regExplainOptions, posArgs []string) (string, st
 }
 
 func runRegulatoryLabelExtractOpts(ctx *Context, opts *regLabelExtractOptions) error {
-	format, err := parseOutputFormat(opts.Format)
-	if err != nil {
-		return err
-	}
 	if opts.ImagePath == "" {
 		return errors.New("label extract: -i/--image is required")
 	}
@@ -578,5 +581,5 @@ func runRegulatoryLabelExtractOpts(ctx *Context, opts *regLabelExtractOptions) e
 		return err
 	}
 
-	return printStructured(ctx.Stdout, bundle, format, FormatYAML)
+	return printJSON(ctx.Stdout, bundle)
 }

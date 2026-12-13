@@ -50,8 +50,12 @@ func TestRuleBGlobalHelpAndVersion(t *testing.T) {
 	if err != nil {
 		t.Fatalf("-v failed: %v", err)
 	}
-	if !strings.Contains(out, "routerctl 1.2.3 (commit=abc1234 date=2026-12-13)") {
-		t.Fatalf("unexpected version output: %q", out)
+	var ver BuildInfo
+	if err := json.Unmarshal([]byte(out), &ver); err != nil {
+		t.Fatalf("-v output is not valid JSON: %v\n%s", err, out)
+	}
+	if ver.Version != "1.2.3" || ver.Commit != "abc1234" || ver.Date != "2026-12-13" {
+		t.Fatalf("unexpected version JSON: %+v", ver)
 	}
 
 	out, _, err = runCLIForTest("-h")
@@ -98,24 +102,37 @@ func TestRuleBManifestOperationsOrderIndependentAndBundled(t *testing.T) {
 		if err != nil {
 			t.Fatalf("%v failed: %v", args, err)
 		}
+		var doc map[string]any
+		if err := json.Unmarshal([]byte(out), &doc); err != nil {
+			t.Fatalf("%v output is not valid JSON: %v\n%s", args, err, out)
+		}
 		if !strings.Contains(out, `"ax23v-lab"`) {
 			t.Fatalf("%v output missing manifest name:\n%s", args, out)
 		}
 	}
 
-	// YAML output format
-	out, _, err := runCLIForTest("-I", "-f", manifestPath, "-o", "yaml")
-	if err != nil {
-		t.Fatalf("-I -o yaml failed: %v", err)
-	}
-	if !strings.Contains(out, "apiversion:") && !strings.Contains(out, "apiVersion:") {
-		t.Fatalf("unexpected yaml output:\n%s", out)
+	// Output format is unified to JSON; legacy -o/--format must be rejected.
+	if _, _, err := runCLIForTest("-I", "-f", manifestPath, "-o", "yaml"); err == nil {
+		t.Fatal("expected error for removed -o format flag")
 	}
 
-	// Plan and Verify (bundled and reversed)
+	// Plan (bundled and reversed) outputs JSON
 	for _, args := range [][]string{
 		{"-Pf", manifestPath},
 		{"-f", manifestPath, "-P"},
+	} {
+		out, _, err := runCLIForTest(args...)
+		if err != nil {
+			t.Fatalf("%v failed: %v", args, err)
+		}
+		var plan map[string]any
+		if err := json.Unmarshal([]byte(out), &plan); err != nil {
+			t.Fatalf("%v output is not valid JSON: %v\n%s", args, err, out)
+		}
+	}
+
+	// Verify (bundled, reversed, and legacy) outputs JSON
+	for _, args := range [][]string{
 		{"-Vf", manifestPath},
 		{"-f", manifestPath, "-V"},
 		{"verify", manifestPath},
@@ -124,9 +141,47 @@ func TestRuleBManifestOperationsOrderIndependentAndBundled(t *testing.T) {
 		if err != nil {
 			t.Fatalf("%v failed: %v", args, err)
 		}
-		if strings.TrimSpace(out) == "" {
-			t.Fatalf("%v produced empty output", args)
+		var res struct {
+			OK       bool   `json:"ok"`
+			Manifest string `json:"manifest"`
 		}
+		if err := json.Unmarshal([]byte(out), &res); err != nil {
+			t.Fatalf("%v output is not valid JSON: %v\n%s", args, err, out)
+		}
+		if !res.OK || res.Manifest != manifestPath {
+			t.Fatalf("%v unexpected verify JSON: %+v", args, res)
+		}
+	}
+
+	// Target (-T) and Workspace (-W) output JSON
+	targetOut, _, err := runCLIForTest("-T")
+	if err != nil {
+		t.Fatalf("-T failed: %v", err)
+	}
+	var targetRes struct {
+		Targets []manifestCandidate `json:"targets"`
+	}
+	if err := json.Unmarshal([]byte(targetOut), &targetRes); err != nil {
+		t.Fatalf("-T output is not valid JSON: %v\n%s", err, targetOut)
+	}
+	if targetRes.Targets == nil {
+		t.Fatalf("-T targets array should be non-nil JSON array: %s", targetOut)
+	}
+
+	wsOut, _, err := runCLIForTest("-W")
+	if err != nil {
+		t.Fatalf("-W failed: %v", err)
+	}
+	var wsRes struct {
+		Root       string              `json:"root"`
+		Candidates []manifestCandidate `json:"candidates"`
+		Next       []string            `json:"next"`
+	}
+	if err := json.Unmarshal([]byte(wsOut), &wsRes); err != nil {
+		t.Fatalf("-W output is not valid JSON: %v\n%s", err, wsOut)
+	}
+	if wsRes.Root == "" || len(wsRes.Next) == 0 {
+		t.Fatalf("-W unexpected JSON: %+v", wsRes)
 	}
 
 	// Ambiguous -f + positional must be rejected
@@ -188,9 +243,20 @@ func TestRuleBGitOperationsAndValueEdgeCases(t *testing.T) {
 	if err != nil {
 		t.Fatalf("-Gnc with multiple -a failed: %v", err)
 	}
+	var commitRes struct {
+		Clean   bool   `json:"clean"`
+		DryRun  bool   `json:"dry_run"`
+		Message string `json:"message"`
+	}
+	if err := json.Unmarshal([]byte(out), &commitRes); err != nil {
+		t.Fatalf("-Gnc invalid JSON: %v\n%s", err, out)
+	}
+	if commitRes.Clean || !commitRes.DryRun {
+		t.Fatalf("unexpected -Gnc result: %+v", commitRes)
+	}
 	for _, want := range []string{"AI-Assisted-By: Grok", "AI-Assisted-By: OpenAI ChatGPT", "Reviewed-By: Yuta Nakano"} {
-		if !strings.Contains(out, want) {
-			t.Fatalf("dry-run commit message missing %q:\n%s", want, out)
+		if !strings.Contains(commitRes.Message, want) {
+			t.Fatalf("dry-run commit message missing %q:\n%s", want, commitRes.Message)
 		}
 	}
 
@@ -200,8 +266,14 @@ func TestRuleBGitOperationsAndValueEdgeCases(t *testing.T) {
 		if err != nil {
 			t.Fatalf("-Gc -m %q failed: %v", msg, err)
 		}
-		if strings.TrimSpace(out) != msg {
-			t.Fatalf("got message %q, want %q", strings.TrimSpace(out), msg)
+		var res struct {
+			Message string `json:"message"`
+		}
+		if err := json.Unmarshal([]byte(out), &res); err != nil {
+			t.Fatalf("-Gc -m %q invalid JSON: %v\n%s", msg, err, out)
+		}
+		if res.Message != msg {
+			t.Fatalf("got message %q, want %q", res.Message, msg)
 		}
 	}
 
@@ -210,8 +282,14 @@ func TestRuleBGitOperationsAndValueEdgeCases(t *testing.T) {
 	if err != nil {
 		t.Fatalf("-Gc -mFix failed: %v", err)
 	}
-	if strings.TrimSpace(out) != "Fix" {
-		t.Fatalf("got message %q, want %q", strings.TrimSpace(out), "Fix")
+	var attachedRes struct {
+		Message string `json:"message"`
+	}
+	if err := json.Unmarshal([]byte(out), &attachedRes); err != nil {
+		t.Fatalf("-Gc -mFix invalid JSON: %v\n%s", err, out)
+	}
+	if attachedRes.Message != "Fix" {
+		t.Fatalf("got message %q, want %q", attachedRes.Message, "Fix")
 	}
 }
 
@@ -231,8 +309,19 @@ func TestRuleBVerifyCommitAndLegacyCIContract(t *testing.T) {
 		if err != nil {
 			t.Fatalf("%v failed: %v", args, err)
 		}
-		if strings.TrimSpace(out) != "OK" {
-			t.Fatalf("%v output = %q, want OK", args, out)
+		var res struct {
+			OK             bool     `json:"ok"`
+			Repo           string   `json:"repo"`
+			Revision       string   `json:"revision"`
+			Profile        string   `json:"profile"`
+			ReviewRequired bool     `json:"review_required"`
+			Warnings       []string `json:"warnings"`
+		}
+		if err := json.Unmarshal([]byte(out), &res); err != nil {
+			t.Fatalf("%v invalid JSON: %v\n%s", args, err, out)
+		}
+		if !res.OK || res.Repo != repo || res.Revision != "HEAD" || res.Profile != "policy-source" || res.Warnings == nil {
+			t.Fatalf("%v unexpected JSON: %+v", args, res)
 		}
 	}
 }
@@ -271,8 +360,17 @@ func TestRuleBVerifyReleaseFlagsAndLegacyPositional(t *testing.T) {
 		if err != nil {
 			t.Fatalf("%v failed: %v", args, err)
 		}
-		if strings.TrimSpace(out) != "OK" {
-			t.Fatalf("%v output = %q, want OK", args, out)
+		var res struct {
+			OK         bool   `json:"ok"`
+			Manifest   string `json:"manifest"`
+			Checksums  string `json:"checksums"`
+			Provenance string `json:"provenance"`
+		}
+		if err := json.Unmarshal([]byte(out), &res); err != nil {
+			t.Fatalf("%v invalid JSON: %v\n%s", args, err, out)
+		}
+		if !res.OK || res.Manifest != manifestPath || res.Checksums != sumsPath || res.Provenance != provPath {
+			t.Fatalf("%v unexpected JSON: %+v", args, res)
 		}
 	}
 
@@ -294,6 +392,10 @@ func TestRuleBRegulatoryOperations(t *testing.T) {
 	if err != nil {
 		t.Fatalf("-Rm -f failed: %v", err)
 	}
+	var imported map[string]any
+	if err := json.Unmarshal([]byte(out), &imported); err != nil {
+		t.Fatalf("-Rm invalid JSON: %v\n%s", err, out)
+	}
 	if !strings.Contains(out, `"authority": "MIC"`) {
 		t.Fatalf("unexpected import output:\n%s", out)
 	}
@@ -308,6 +410,10 @@ func TestRuleBRegulatoryOperations(t *testing.T) {
 		if bErr != nil {
 			t.Fatalf("%v failed: %v", args, bErr)
 		}
+		var doc map[string]any
+		if err := json.Unmarshal([]byte(bOut), &doc); err != nil {
+			t.Fatalf("%v invalid JSON: %v\n%s", args, err, bOut)
+		}
 		if !strings.Contains(bOut, `"201-230283"`) {
 			t.Fatalf("%v output missing cert number:\n%s", args, bOut)
 		}
@@ -320,9 +426,17 @@ func TestRuleBRegulatoryOperations(t *testing.T) {
 		t.Fatal(err)
 	}
 	valOut, _, err := runCLIForTest("-Rv", "-f", recordPath)
-	if err != nil || strings.TrimSpace(valOut) != "OK" {
-		t.Fatalf("-Rv failed: out=%q err=%v", valOut, err)
+	if err != nil {
+		t.Fatalf("-Rv failed: %v", err)
 	}
+	var valRes struct {
+		OK     bool   `json:"ok"`
+		Record string `json:"record"`
+	}
+	if err := json.Unmarshal([]byte(valOut), &valRes); err != nil || !valRes.OK || valRes.Record != recordPath {
+		t.Fatalf("-Rv unexpected JSON: out=%q err=%v", valOut, err)
+	}
+
 	// Synthetic fixture has no certified_max observation, so -Rd must fail closed.
 	if _, _, err := runCLIForTest("-Rd", "-f", recordPath); err == nil || !strings.Contains(err.Error(), "refusing to infer") {
 		t.Fatalf("expected fail-closed derive error on synthetic record, got: %v", err)
@@ -361,8 +475,19 @@ func TestRuleBRegulatoryOperations(t *testing.T) {
 		t.Fatal(err)
 	}
 	explainOut, _, err := runCLIForTest("-Re", "-f", derivedPath, "--key", "wifi.5GHz.max_tx_power_dbm")
-	if err != nil || !strings.Contains(explainOut, "17") {
-		t.Fatalf("-Re failed: out=%q err=%v", explainOut, err)
+	if err != nil {
+		t.Fatalf("-Re failed: %v", err)
+	}
+	var explainRes struct {
+		File        string `json:"file"`
+		Key         string `json:"key"`
+		Explanation string `json:"explanation"`
+	}
+	if err := json.Unmarshal([]byte(explainOut), &explainRes); err != nil {
+		t.Fatalf("-Re invalid JSON: %v\n%s", err, explainOut)
+	}
+	if explainRes.Key != "wifi.5GHz.max_tx_power_dbm" || !strings.Contains(explainRes.Explanation, "17") {
+		t.Fatalf("-Re unexpected JSON: %+v", explainRes)
 	}
 
 	// Profile check
@@ -370,8 +495,17 @@ func TestRuleBRegulatoryOperations(t *testing.T) {
 	if err != nil {
 		t.Fatalf("-Rp failed: %v", err)
 	}
-	if !strings.Contains(profOut, "VALID: TX DENIED") {
-		t.Fatalf("unexpected profile output: %q", profOut)
+	var profRes struct {
+		Valid       bool   `json:"valid"`
+		TXPermitted bool   `json:"tx_permitted"`
+		Profile     string `json:"profile"`
+		Message     string `json:"message"`
+	}
+	if err := json.Unmarshal([]byte(profOut), &profRes); err != nil {
+		t.Fatalf("-Rp invalid JSON: %v\n%s", err, profOut)
+	}
+	if !profRes.Valid || profRes.TXPermitted || !strings.Contains(profRes.Message, "VALID: TX DENIED") {
+		t.Fatalf("unexpected profile JSON: %+v", profRes)
 	}
 
 	// Bundle create with --key=value syntax (previously broken by len(args)==22)
@@ -390,6 +524,10 @@ func TestRuleBRegulatoryOperations(t *testing.T) {
 	)
 	if err != nil {
 		t.Fatalf("-Rb with --k=v failed: %v", err)
+	}
+	var bundleDoc map[string]any
+	if err := json.Unmarshal([]byte(bundleOut), &bundleDoc); err != nil {
+		t.Fatalf("-Rb invalid JSON: %v\n%s", err, bundleOut)
 	}
 	if !strings.Contains(bundleOut, `"certificationNumber": "201-230283"`) {
 		t.Fatalf("unexpected bundle create output:\n%s", bundleOut)

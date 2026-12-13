@@ -166,8 +166,7 @@ func (r *Registry) RunPrepared(ctx *Context, prep *preparedCommand) error {
 		r.WriteRootUsage(ctx.Stdout)
 		return nil
 	case "version":
-		fmt.Fprintf(ctx.Stdout, "routerctl %s (commit=%s date=%s)\n", ctx.Info.Version, ctx.Info.Commit, ctx.Info.Date)
-		return nil
+		return printJSON(ctx.Stdout, ctx.Info)
 	case "interactive":
 		return runInteractive(ctx.Stdin, ctx.Stdout, ctx.Info)
 	}
@@ -614,7 +613,7 @@ func (r *Registry) WriteRootUsage(w io.Writer) {
 	fmt.Fprintln(w, "  routerctl -Gcn")
 	fmt.Fprintln(w, "  routerctl -Rx -i label.jpg -l layout.yaml -o /tmp/out")
 	fmt.Fprintln(w)
-	fmt.Fprintln(w, "Legacy subcommands (verify, verify commit, plan, git, regulatory, ...) remain supported.")
+	fmt.Fprintln(w, "All command outputs are JSON. Legacy subcommands (verify, verify commit, plan, git, regulatory, ...) remain supported.")
 }
 
 func (r *Registry) WriteOperationUsage(w io.Writer, op *Operation) {

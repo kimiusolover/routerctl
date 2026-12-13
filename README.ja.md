@@ -10,6 +10,6 @@ Router OS の開発・配備を補助する、クロスプラットフォーム�
 
 まずは `routerctl --help` または [CONTRIBUTING.md](CONTRIBUTING.md) を参照してください。詳細な方針は [POLICY.ja.md](POLICY.ja.md) にあります。
 
-コマンド体系は、大文字オプションで主操作（`-I`, `-P`, `-B`, `-S`, `-V`, `-G`, `-R`, `-T`, `-W`）を 1 つ選び、小文字オプションで修飾子や対象（`-f`, `-r`, `-m`, `-o` 等）を指定する順序自由な方式（例：`routerctl -B -f examples/ax23v/device.yaml`、`routerctl -Gcn`、`routerctl -Vc -r . -p policy-source HEAD`）を採用しています。従来のサブコマンド形式（`verify commit`、`plan`、`git`、`regulatory` 等）も互換維持されています。
+コマンド体系は、大文字オプションで主操作（`-I`, `-P`, `-B`, `-S`, `-V`, `-G`, `-R`, `-T`, `-W`）を 1 つ選び、小文字オプションで修飾子や対象（`-f`, `-r`, `-m` 等）を指定する順序自由な方式（例：`routerctl -B -f examples/ax23v/device.yaml`、`routerctl -Gcn`、`routerctl -Vc -r . -p policy-source HEAD`）を採用しています。ヘルプと対話プロンプトを除く全コマンドの標準出力は JSON に統一されています。従来のサブコマンド形式（`verify commit`、`plan`、`git`、`regulatory` 等）も互換維持されています。
 
 利用相談や提案は GitHub Discussions で受け付けます。カテゴリと安全・プライバシー上の注意は [GitHub Discussions の運用方針](docs/community/github-discussions-policy.ja.md) を参照してください。

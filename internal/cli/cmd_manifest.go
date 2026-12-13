@@ -22,15 +22,13 @@ import (
 )
 
 type manifestOpOptions struct {
-	File   string
-	Format string
+	File string
 }
 
 func newManifestFlagSet(name string) (*pflag.FlagSet, any) {
 	opts := &manifestOpOptions{}
 	fs := pflag.NewFlagSet(name, pflag.ContinueOnError)
 	fs.StringVarP(&opts.File, "file", "f", "", "Device manifest YAML path")
-	fs.StringVarP(&opts.Format, "format", "o", "", "Output format (json or yaml)")
 	return fs, opts
 }
 
@@ -39,17 +37,13 @@ func inspectOperation() *Operation {
 		ID:        "inspect",
 		Short:     'I',
 		Long:      "inspect",
-		Summary:   "Inspect a device manifest as JSON/YAML",
-		UsageLine: "routerctl -I -f <manifest> [-o json|yaml]",
+		Summary:   "Inspect a device manifest as JSON",
+		UsageLine: "routerctl -I -f <manifest>",
 		Complete:  CompleteManifest,
 		Prompts:   []PromptSpec{{Label: "Manifest path", Flag: "-f", Required: true}},
 		NewFlags:  func() (*pflag.FlagSet, any) { return newManifestFlagSet("routerctl -I") },
 		Run: func(ctx *Context, raw any, posArgs []string) error {
 			opts := raw.(*manifestOpOptions)
-			format, err := parseOutputFormat(opts.Format)
-			if err != nil {
-				return err
-			}
 			path, err := resolveSingleFile(opts.File, posArgs, "manifest")
 			if err != nil {
 				return err
@@ -58,7 +52,7 @@ func inspectOperation() *Operation {
 			if err != nil {
 				return err
 			}
-			return printStructured(ctx.Stdout, m, format, FormatJSON)
+			return printJSON(ctx.Stdout, m)
 		},
 	}
 }
@@ -69,16 +63,12 @@ func planOperation() *Operation {
 		Short:     'P',
 		Long:      "plan",
 		Summary:   "Create an execution plan from a device manifest",
-		UsageLine: "routerctl -P -f <manifest> [-o json|yaml]",
+		UsageLine: "routerctl -P -f <manifest>",
 		Complete:  CompleteManifest,
 		Prompts:   []PromptSpec{{Label: "Manifest path", Flag: "-f", Required: true}},
 		NewFlags:  func() (*pflag.FlagSet, any) { return newManifestFlagSet("routerctl -P") },
 		Run: func(ctx *Context, raw any, posArgs []string) error {
 			opts := raw.(*manifestOpOptions)
-			format, err := parseOutputFormat(opts.Format)
-			if err != nil {
-				return err
-			}
 			path, err := resolveSingleFile(opts.File, posArgs, "manifest")
 			if err != nil {
 				return err
@@ -91,7 +81,7 @@ func planOperation() *Operation {
 			if err != nil {
 				return err
 			}
-			return printStructured(ctx.Stdout, p, format, FormatJSON)
+			return printJSON(ctx.Stdout, p)
 		},
 	}
 }
@@ -102,21 +92,17 @@ func buildOperation() *Operation {
 		Short:     'B',
 		Long:      "build",
 		Summary:   "Build a firmware artifact using the native backend",
-		UsageLine: "routerctl -B -f <manifest> [-o json|yaml]",
+		UsageLine: "routerctl -B -f <manifest>",
 		Complete:  CompleteManifest,
 		Prompts:   []PromptSpec{{Label: "Manifest path", Flag: "-f", Required: true}},
 		NewFlags:  func() (*pflag.FlagSet, any) { return newManifestFlagSet("routerctl -B") },
 		Run: func(ctx *Context, raw any, posArgs []string) error {
 			opts := raw.(*manifestOpOptions)
-			format, err := parseOutputFormat(opts.Format)
-			if err != nil {
-				return err
-			}
 			path, err := resolveSingleFile(opts.File, posArgs, "manifest")
 			if err != nil {
 				return err
 			}
-			return runBuild(ctx, path, format)
+			return runBuild(ctx, path)
 		},
 	}
 }
@@ -127,16 +113,12 @@ func resolveOperation() *Operation {
 		Short:     'S',
 		Long:      "resolve",
 		Summary:   "Resolve a release artifact from the configured backend",
-		UsageLine: "routerctl -S -f <manifest> [-o json|yaml]",
+		UsageLine: "routerctl -S -f <manifest>",
 		Complete:  CompleteManifest,
 		Prompts:   []PromptSpec{{Label: "Manifest path", Flag: "-f", Required: true}},
 		NewFlags:  func() (*pflag.FlagSet, any) { return newManifestFlagSet("routerctl -S") },
 		Run: func(ctx *Context, raw any, posArgs []string) error {
 			opts := raw.(*manifestOpOptions)
-			format, err := parseOutputFormat(opts.Format)
-			if err != nil {
-				return err
-			}
 			path, err := resolveSingleFile(opts.File, posArgs, "manifest")
 			if err != nil {
 				return err
@@ -167,7 +149,7 @@ func resolveOperation() *Operation {
 			if err != nil {
 				return err
 			}
-			return printStructured(ctx.Stdout, artifact, format, FormatJSON)
+			return printJSON(ctx.Stdout, artifact)
 		},
 	}
 }
@@ -207,13 +189,12 @@ func workspaceOperation() *Operation {
 			if len(posArgs) > 0 {
 				return errors.New("usage: routerctl -W")
 			}
-			nextSteps(ctx.Stdout)
-			return nil
+			return runWorkspaceDoctor(ctx.Stdout)
 		},
 	}
 }
 
-func runBuild(ctx *Context, manifestPath string, format OutputFormat) error {
+func runBuild(ctx *Context, manifestPath string) error {
 	m, err := manifest.Load(manifestPath)
 	if err != nil {
 		return err
@@ -261,7 +242,7 @@ func runBuild(ctx *Context, manifestPath string, format OutputFormat) error {
 			if err := artifactverify.Verify(output, artifact, m.Spec.Artifact.Expected); err != nil {
 				return err
 			}
-			return printStructured(ctx.Stdout, artifact, format, FormatJSON)
+			return printJSON(ctx.Stdout, artifact)
 		}
 	}
 	return fmt.Errorf("build: expected output was not produced: %s", output)
@@ -317,8 +298,8 @@ func nextStepsAt(w io.Writer, root string) {
 }
 
 type manifestCandidate struct {
-	Path string
-	Name string
+	Path string `json:"path"`
+	Name string `json:"name"`
 }
 
 func findDeviceManifests(root string) []manifestCandidate {
@@ -368,12 +349,45 @@ func runTargetList(w io.Writer) error {
 		return fmt.Errorf("target list: current directory: %w", err)
 	}
 	candidates := findDeviceManifests(root)
-	if len(candidates) == 0 {
-		fmt.Fprintln(w, "No device manifests found below the current directory.")
-		return nil
+	if candidates == nil {
+		candidates = []manifestCandidate{}
 	}
-	for i, candidate := range candidates {
-		fmt.Fprintf(w, "%d. %s  %s\n", i+1, candidate.Name, candidate.Path)
+	return printJSON(w, struct {
+		Targets []manifestCandidate `json:"targets"`
+	}{
+		Targets: candidates,
+	})
+}
+
+func runWorkspaceDoctor(w io.Writer) error {
+	root, err := os.Getwd()
+	if err != nil {
+		return fmt.Errorf("workspace doctor: current directory: %w", err)
 	}
-	return nil
+	candidates := findDeviceManifests(root)
+	if candidates == nil {
+		candidates = []manifestCandidate{}
+	}
+	var next []string
+	if len(candidates) > 0 {
+		first := candidates[0].Path
+		next = []string{
+			fmt.Sprintf("routerctl -V -f %s", first),
+			fmt.Sprintf("routerctl -P -f %s", first),
+		}
+	} else {
+		next = []string{
+			"routerctl -V -f <manifest>",
+			"routerctl -P -f <manifest>",
+		}
+	}
+	return printJSON(w, struct {
+		Root       string              `json:"root"`
+		Candidates []manifestCandidate `json:"candidates"`
+		Next       []string            `json:"next"`
+	}{
+		Root:       root,
+		Candidates: candidates,
+		Next:       next,
+	})
 }
