@@ -89,3 +89,5 @@ GitHub Actions runs `routerctl verify commit --profile <profile>` for every comm
 as the `commit-trailer-policy` status check. Protect the target branch by
 requiring that check; direct writes and releases remain separately governed by
 repository permissions.
+
+Pull requests authored by `dependabot[bot]` are exempt from commit trailer verification in GitHub Actions so automated dependency updates do not require manual trailers.

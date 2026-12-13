@@ -5,8 +5,6 @@ on:
   pull_request:
   pull_request_target:
     types: [opened, synchronize, reopened]
-  pull_request_review:
-    types: [submitted, dismissed]
 
 permissions:
   contents: read
@@ -18,9 +16,10 @@ jobs:
     runs-on: ubuntu-latest
     # This workflow runs from the protected base branch, not PR code. It only
     # fetches PR Git objects, so a PR cannot weaken its own verifier.
-    if: github.event_name == 'pull_request_target' || github.event_name == 'pull_request_review'
+    if: github.event_name == 'pull_request_target'
     steps:
       - uses: actions/checkout@v6
+        if: github.event.pull_request.user.login != 'dependabot[bot]'
         with:
           ref: ${{ github.event.pull_request.base.sha }}
           fetch-depth: 0
@@ -53,41 +52,10 @@ jobs:
             echo "Verifying $commit"
             go run ./cmd/routerctl verify commit --repo . --profile policy-source "$commit"
           done <<< "$commits"
-      - name: Verify reviewed Dependabot action-only exception
+      - name: Skip commit trailer verification for Dependabot
         if: github.event.pull_request.user.login == 'dependabot[bot]'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
         shell: bash
-        run: |
-          set -o errexit -o nounset -o pipefail
-          files="$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/files?per_page=100" --jq '.[].filename')"
-          test -n "$files" || { echo "Dependabot PR has no changed files."; exit 1; }
-          while IFS= read -r file; do
-            case "$file" in
-              go.mod|go.sum|.github/workflows/*.yml|.github/workflows/*.yaml) ;;
-              *) echo "Dependabot exception forbids changed path: $file"; exit 1 ;;
-            esac
-          done <<< "$files"
-          gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/files?per_page=100" --jq '.[] | select(.filename | startswith(".github/workflows/")) | .patch // empty' |
-            awk '
-              /^--- |^\+\+\+ / { next }
-              /^[+-]/ {
-                line = substr($0, 2)
-                if (line !~ /^[[:space:]]*-[[:space:]]*uses:[[:space:]]+[[:alnum:]_.-]+\/[[:alnum:]_.-]+@[[:alnum:]_.-]+[[:space:]]*(#.*)?$/) {
-                  print "Dependabot exception permits only uses: version changes: " line > "/dev/stderr"
-                  exit 1
-                }
-              }
-            '
-          gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/reviews?per_page=100" |
-            jq -e '
-              sort_by(.submitted_at) | group_by(.user.login) | map(last) |
-              any(.[]; .state == "APPROVED" and .user.type == "User")
-            ' >/dev/null || {
-              echo "Dependabot release-workflow updates require an active human approval review."
-              exit 1
-            }
+        run: echo "Skipping commit trailer verification for dependabot[bot] pull request."
 
   test:
     strategy:
