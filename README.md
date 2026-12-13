@@ -77,14 +77,22 @@ In the interactive shell, Backspace deletes the preceding character, Left and
 Right move the insertion point, Up recalls prior commands, and Down clears the
 current input line.
 
+`routerctl` uses an order-independent, `pacman`-style option model where
+**uppercase flags select one operation** (`-I`, `-P`, `-B`, `-S`, `-V`, `-G`,
+`-R`, `-T`, `-W`) and **lowercase flags supply scoped modes and parameters**
+(`-f`, `-r`, `-m`, `-o`, etc.). Combine `-h` with any operation (e.g.
+`routerctl -G -h`, `routerctl -Gc -h`) for scoped help. All legacy subcommand
+forms remain supported for scripts and CI compatibility.
+
 ```sh
-go run ./cmd/routerctl version
-go run ./cmd/routerctl inspect examples/ax23v/device.yaml
-go run ./cmd/routerctl plan examples/ax23v/device.yaml
-go run ./cmd/routerctl verify examples/ax23v/device.yaml
-go run ./cmd/routerctl resolve examples/ax23v/device.yaml
-go run ./cmd/routerctl verify-release manifest.json SHA256SUMS provenance.json
-go run ./cmd/routerctl regulatory import mic examples/ax23v/regulatory/JP/mic-report.txt
+go run ./cmd/routerctl -v
+go run ./cmd/routerctl -I -f examples/ax23v/device.yaml
+go run ./cmd/routerctl -P -f examples/ax23v/device.yaml
+go run ./cmd/routerctl -V -f examples/ax23v/device.yaml
+go run ./cmd/routerctl -S -f examples/ax23v/device.yaml
+go run ./cmd/routerctl -B -f examples/ax23v/device.yaml
+go run ./cmd/routerctl -Vl -m manifest.json -s SHA256SUMS -p provenance.json
+go run ./cmd/routerctl -Rm -f examples/ax23v/regulatory/JP/mic-report.txt
 ```
 
 ## Regulatory evidence workflow
