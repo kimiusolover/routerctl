@@ -1,0 +1,17 @@
+{
+  "apiVersion": "routerctl.dev/v1alpha1",
+  "kind": "Device",
+  "metadata": {
+    "name": "ax23v-lab"
+  },
+  "spec": {
+    "device": "ax23v-v1",
+    "backend": "github",
+    "transport": "ssh",
+    "target": "ax23v-v1.bin",
+    "github": {
+      "repository": "kimiusolover/router-firmware",
+      "tag": ""
+    }
+  }
+}

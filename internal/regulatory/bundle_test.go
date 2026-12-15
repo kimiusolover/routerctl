@@ -7,8 +7,8 @@ import (
 	"testing"
 )
 
-func TestReadBundleAcceptsYAMLFixture(t *testing.T) {
-	file := filepath.Join("..", "..", "examples", "ax23v", "regulatory", "JP", "evidence-bundle.yaml")
+func TestReadBundleAcceptsJSONFixture(t *testing.T) {
+	file := filepath.Join("..", "..", "examples", "ax23v", "regulatory", "JP", "evidence-bundle.json")
 	bundle, err := ReadBundle(file)
 	if err != nil {
 		t.Fatal(err)
@@ -43,12 +43,12 @@ func TestReadBundleRejectsOfficialSearchWithoutManualCheckMetadata(t *testing.T)
 			t.Fatal(err)
 		}
 	}
-	bundle, err := os.ReadFile(filepath.Join(fixtureDir, "evidence-bundle.yaml"))
+	bundle, err := os.ReadFile(filepath.Join(fixtureDir, "evidence-bundle.json"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	bundle = []byte(strings.Replace(string(bundle), "  checkedBy: synthetic-fixture\n", "", 1))
-	path := filepath.Join(dir, "evidence-bundle.yaml")
+	bundle = []byte(strings.Replace(string(bundle), "    \"checkedBy\": \"synthetic-fixture\",\n", "", 1))
+	path := filepath.Join(dir, "evidence-bundle.json")
 	if err := os.WriteFile(path, bundle, 0o600); err != nil {
 		t.Fatal(err)
 	}

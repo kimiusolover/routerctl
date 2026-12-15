@@ -59,9 +59,9 @@ routerctl interactive
 The interactive shell keeps running after each command, like `parted`:
 
 ```text
-[routerctl]# verify examples/ax23v/device.yaml
+[routerctl]# verify examples/ax23v/device.json
 [routerctl]# plan
-Manifest path: examples/ax23v/device.yaml
+Manifest path: examples/ax23v/device.json
 [routerctl]# reg<Tab>
 [routerctl]# help
 [routerctl]# quit
@@ -79,10 +79,10 @@ current input line.
 
 ```sh
 go run ./cmd/routerctl version
-go run ./cmd/routerctl inspect examples/ax23v/device.yaml
-go run ./cmd/routerctl plan examples/ax23v/device.yaml
-go run ./cmd/routerctl verify examples/ax23v/device.yaml
-go run ./cmd/routerctl resolve examples/ax23v/device.yaml
+go run ./cmd/routerctl inspect examples/ax23v/device.json
+go run ./cmd/routerctl plan examples/ax23v/device.json
+go run ./cmd/routerctl verify examples/ax23v/device.json
+go run ./cmd/routerctl resolve examples/ax23v/device.json
 go run ./cmd/routerctl verify-release manifest.json SHA256SUMS provenance.json
 go run ./cmd/routerctl regulatory import mic examples/ax23v/regulatory/JP/mic-report.txt
 ```
@@ -99,7 +99,7 @@ routerctl regulatory import mic report.pdf > record.json
 routerctl regulatory validate record.json
 routerctl regulatory derive record.json > derived.json
 routerctl regulatory explain derived.json wifi.5GHz.max_tx_power_dbm
-routerctl regulatory profile check examples/ax23v/regulatory/JP/certification-profile.yaml
+routerctl regulatory profile check examples/ax23v/regulatory/JP/certification-profile.json
 ```
 
 Only an observation explicitly classified as `certified_max` can enter the
@@ -111,11 +111,11 @@ the statutory ceiling, certified rated limit, hardware identity, DFS
 requirements, and source references separately. The runtime limit must be the
 minimum of statutory, certified, detected-hardware/calibration, and driver
 limits; measured test output is evidence only. A profile with
-`evidenceStatus: incomplete` is useful for review but cannot authorize RF
+`"evidenceStatus": "incomplete"` is useful for review but cannot authorize RF
 transmission. Check a profile with:
 
 ```sh
-routerctl regulatory profile check examples/ax23v/regulatory/JP/certification-profile.yaml
+routerctl regulatory profile check examples/ax23v/regulatory/JP/certification-profile.json
 ```
 
 ## Architecture
@@ -245,7 +245,7 @@ any result for a build constraint.
 
 ## Label evidence extraction
 
-`routerctl regulatory label extract` accepts a reviewed YAML label layout and
+`routerctl regulatory label extract` accepts a reviewed JSON label layout and
 emits only the device identity and the combined technical-conformity mark plus
 number crop. It does not retain the full physical-label photograph in the
 bundle, and it does not run OCR by default. The resulting crop is evidence that
@@ -256,7 +256,7 @@ evidence.
 ```sh
 routerctl regulatory label extract \
   --image device-label.jpg \
-  --layout examples/ax23v/regulatory/JP/label-layout.yaml \
+  --layout examples/ax23v/regulatory/JP/label-layout.json \
   --out /tmp/ax23v-label-evidence
 ```
 

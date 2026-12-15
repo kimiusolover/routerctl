@@ -4,6 +4,7 @@
 package profile
 
 import (
+	"encoding/json"
 	"fmt"
 	"os"
 
@@ -94,9 +95,15 @@ func Read(path string) (*Profile, error) {
 	if err != nil {
 		return nil, err
 	}
+	// Configs are JSON (integer map keys such as power widths are strings
+	// there, which the YAML parser cannot unmarshal into map[int]float64);
+	// YAML remains accepted for older profiles.
 	var p Profile
-	if err := yaml.Unmarshal(b, &p); err != nil {
-		return nil, fmt.Errorf("certification profile: parse YAML: %w", err)
+	if err := json.Unmarshal(b, &p); err != nil {
+		p = Profile{}
+		if err := yaml.Unmarshal(b, &p); err != nil {
+			return nil, fmt.Errorf("certification profile: parse JSON or YAML: %w", err)
+		}
 	}
 	return &p, nil
 }

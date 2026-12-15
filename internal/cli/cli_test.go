@@ -106,12 +106,20 @@ metadata: {name: packaged-copy}
 		t.Fatal(err)
 	}
 
-	candidates := findDeviceManifests(root)
-	if len(candidates) != 1 {
-		t.Fatalf("findDeviceManifests() found %d candidates, want 1: %#v", len(candidates), candidates)
+	jsonPath := filepath.Join(root, "devices", "test.json")
+	if err := os.WriteFile(jsonPath, []byte(`{"apiVersion":"routerctl.dev/v1alpha1","kind":"Device","metadata":{"name":"json-router"}}`), 0o600); err != nil {
+		t.Fatal(err)
 	}
-	if candidates[0].Path != filepath.Join("devices", "test.yaml") || candidates[0].Name != "test-router" {
-		t.Fatalf("unexpected candidate: %#v", candidates[0])
+
+	candidates := findDeviceManifests(root)
+	if len(candidates) != 2 {
+		t.Fatalf("findDeviceManifests() found %d candidates, want 2: %#v", len(candidates), candidates)
+	}
+	if candidates[0].Path != filepath.Join("devices", "test.json") || candidates[0].Name != "json-router" {
+		t.Fatalf("unexpected JSON candidate: %#v", candidates[0])
+	}
+	if candidates[1].Path != filepath.Join("devices", "test.yaml") || candidates[1].Name != "test-router" {
+		t.Fatalf("unexpected YAML candidate: %#v", candidates[1])
 	}
 }
 
