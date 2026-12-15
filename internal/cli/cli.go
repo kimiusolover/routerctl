@@ -663,7 +663,7 @@ func runGit(args []string) error {
 	dryRun := fs.Bool("dry-run", false, "Show the generated commit message without changing Git")
 	aiAssistedBy := fs.String("ai-assisted-by", "", "AI system name for AI-Assisted-By (e.g. Grok, OpenAI ChatGPT)")
 	reviewedBy := fs.String("reviewed-by", "", "Human reviewer name")
-	automationActor := fs.String("automation-actor", "", "Automation actor (router-os-bot[bot])")
+	automationActor := fs.String("automation-actor", "", "Automation actor (systemwrt-bot[bot])")
 	if len(args) == 0 {
 		return errors.New("usage: routerctl git status|commit|sync [--repo <path>] [--message <message>] [--dry-run]")
 	}
@@ -1055,7 +1055,7 @@ func printJSON(w io.Writer, v any) error {
 }
 
 func usage(w io.Writer) {
-	fmt.Fprintln(w, `routerctl - router OS host-side orchestrator
+	fmt.Fprintln(w, `routerctl - SystemWrt host-side orchestrator
 
 Usage:
   routerctl interactive                 # guided mode for every command
@@ -1063,7 +1063,7 @@ Usage:
   routerctl version
 	  routerctl git status [--repo <path>]
 	  routerctl git commit [--repo <path>] [--message <message>] [--dry-run]
-	  routerctl git sync [--repo <path>] [--message <message>] [--dry-run] [--ai-assisted-by <AI>] [--reviewed-by <human>] [--automation-actor router-os-bot[bot]]
+	  routerctl git sync [--repo <path>] [--message <message>] [--dry-run] [--ai-assisted-by <AI>] [--reviewed-by <human>] [--automation-actor systemwrt-bot[bot]]
   routerctl inspect <manifest>
   routerctl plan <manifest>
 	  routerctl verify <manifest>

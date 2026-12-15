@@ -6,7 +6,7 @@ The project uses these provenance trailers:
 AI-Assisted-By: <AI system actually used>
 Generated-By: routerctl sync
 Reviewed-By: <human>
-Automation-Actor: router-os-bot[bot]
+Automation-Actor: systemwrt-bot[bot]
 ```
 
 ## Meaning of each trailer
@@ -16,7 +16,7 @@ Automation-Actor: router-os-bot[bot]
 | `AI-Assisted-By` | Development provenance: an AI system materially assisted implementation, design, docs, or analysis. Not authorship and not a human review. |
 | `Generated-By` | The commit message or change set was produced by `routerctl sync`. Fixed value only. |
 | `Reviewed-By` | A named human performed substantive review. In a single-maintainer repository, the commit author may also be the reviewer, provided the author actually reviewed the resulting change before adding this trailer. Required for verified promotion, regulatory values, device application, or public release paths. |
-| `Automation-Actor` | GitHub automation that performed the operation. Fixed value `router-os-bot[bot]` only, and only when that bot acted. |
+| `Automation-Actor` | GitHub automation that performed the operation. Fixed value `systemwrt-bot[bot]` only, and only when that bot acted. |
 
 ## AI-Assisted-By
 
@@ -43,7 +43,7 @@ Rules:
 - Optional: ordinary commits need not include it.
 - Do not claim assistance from a system that was not used.
 - Value must be non-empty, single-line, and at most 128 characters.
-- Do not use `router-os-bot[bot]` as an AI system name.
+- Do not use `systemwrt-bot[bot]` as an AI system name.
 
 `Generated-By`, `Reviewed-By`, and `Automation-Actor` still use fixed or human-only values as above.
 
@@ -80,7 +80,7 @@ Each repository runs `routerctl verify commit --profile <profile>` in its `commi
 
 ```sh
 routerctl verify commit --profile policy-source
-routerctl git sync --ai-assisted-by Grok --reviewed-by "Yuta Nakano" --automation-actor 'router-os-bot[bot]'
+routerctl git sync --ai-assisted-by Grok --reviewed-by "Yuta Nakano" --automation-actor 'systemwrt-bot[bot]'
 ```
 
 `Generated-By: routerctl sync` without `Automation-Actor` is a warning, not a failure: local interactive sync is allowed, but an automated GitHub operation must identify its bot actor. The verifier rejects invalid trailer shapes, wrong fixed values for `Generated-By` / `Automation-Actor`, and non-human values for `Reviewed-By`.

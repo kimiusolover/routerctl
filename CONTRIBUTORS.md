@@ -14,6 +14,6 @@ for every review required by the project safety policy.
 
 ## Automation
 
-### router-os-bot[bot]
+### systemwrt-bot[bot]
 
 The project automation actor is reserved for CI, synchronization, release automation, and provenance generation. A trailer records it only when it actually performed the GitHub operation.

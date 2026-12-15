@@ -12,7 +12,7 @@ const (
 	ReviewedByTrailer      = "Reviewed-By"
 	AutomationActorTrailer = "Automation-Actor"
 	routerctlSync          = "routerctl sync"
-	routerOSBot            = "router-os-bot[bot]"
+	routerOSBot            = "systemwrt-bot[bot]"
 	maxAIAssistedByLen     = 128
 )
 
@@ -99,7 +99,7 @@ func VerifyCommitMessageWithProfile(paths []string, message string, profile stri
 		result.Errors = append(result.Errors, "Reviewed-By is required for verified promotion, regulatory value, device application, or public release changes")
 	}
 	if first(trailers[GeneratedByTrailer]) == routerctlSync && first(trailers[AutomationActorTrailer]) == "" {
-		result.Warnings = append(result.Warnings, "Generated-By: routerctl sync has no Automation-Actor; record router-os-bot[bot] when automation performed the GitHub operation")
+		result.Warnings = append(result.Warnings, "Generated-By: routerctl sync has no Automation-Actor; record systemwrt-bot[bot] when automation performed the GitHub operation")
 	}
 	return result
 }
