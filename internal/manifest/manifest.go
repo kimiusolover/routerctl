@@ -1,14 +1,15 @@
 package manifest
 
 import (
+	"encoding/json"
 	"fmt"
 	"os"
 
 	"gopkg.in/yaml.v3"
 )
 
-// Manifest intentionally starts small. The loader supports the simple YAML
-// subset used by the bootstrap manifests without introducing dependencies.
+// Manifest intentionally starts small. Manifests are JSON; the loader also
+// accepts the YAML form used by older bootstrap manifests.
 type Manifest struct {
 	APIVersion string   `json:"apiVersion" yaml:"apiVersion"`
 	Kind       string   `json:"kind" yaml:"kind"`
@@ -61,8 +62,11 @@ func Load(path string) (Manifest, error) {
 		return Manifest{}, err
 	}
 	var m Manifest
-	if err := yaml.Unmarshal(data, &m); err != nil {
-		return Manifest{}, fmt.Errorf("manifest: parse YAML: %w", err)
+	if err := json.Unmarshal(data, &m); err != nil {
+		m = Manifest{}
+		if err := yaml.Unmarshal(data, &m); err != nil {
+			return Manifest{}, fmt.Errorf("manifest: parse JSON or YAML: %w", err)
+		}
 	}
 	return m, nil
 }

@@ -9,12 +9,12 @@ Each product lives at `devices/<vendor>/<model>-<revision>/` and is split into
 small files so that upstream compatibility, hardware facts, and local deltas
 are independently reviewable:
 
-- `device.yaml` — product identity and inheritance
-- `hardware.yaml` — SoC, storage, NVMEM, Ethernet, and radio topology
-- `openwrt.yaml` — upstream target and image-format compatibility
-- `overlays/*.yaml` — product-specific differences from the declared base
+- `device.json` — product identity and inheritance
+- `hardware.json` — SoC, storage, NVMEM, Ethernet, and radio topology
+- `openwrt.json` — upstream target and image-format compatibility
+- `overlays/*.json` — product-specific differences from the declared base
 
-Values marked `verified: false` are hypotheses inherited from the base device.
+Values marked `"verified": false` are hypotheses inherited from the base device.
 They must not become inputs to generated DTS or image metadata until an AX23V
 device dump or direct hardware test verifies them. Calibration and complete MTD
 dumps are device-specific secrets and must never be committed.
