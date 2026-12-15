@@ -1,6 +1,6 @@
 # routerctl
 
-Cross-platform host-side orchestrator for router OS development and deployment.
+Cross-platform host-side orchestrator for SystemWrt development and deployment.
 
 ## Collaboration and provenance
 

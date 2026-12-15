@@ -49,7 +49,7 @@ func TestVerifyCommitMessage(t *testing.T) {
 		{"openai assistance is valid", []string{"README.md"}, "docs: update\n\nAI-Assisted-By: OpenAI ChatGPT", "", true, 0},
 		{"multiple ai systems are valid", []string{"README.md"}, "docs: update\n\nAI-Assisted-By: Grok\nAI-Assisted-By: Claude", "", true, 0},
 		{"empty ai value fails", []string{"README.md"}, "docs: update\n\nAI-Assisted-By: ", "", false, 0},
-		{"bot as ai fails", []string{"README.md"}, "docs: update\n\nAI-Assisted-By: router-os-bot[bot]", "", false, 0},
+		{"bot as ai fails", []string{"README.md"}, "docs: update\n\nAI-Assisted-By: systemwrt-bot[bot]", "", false, 0},
 		{"reviewed by same as ai fails", []string{".github/workflows/release.yml"}, "ci: publish\n\nAI-Assisted-By: Grok\nReviewed-By: Grok", "", false, 0},
 		{"firmware profile requires review for devices", []string{"devices/ax23v.yaml"}, "feat: firmware", "firmware", false, 0},
 		{"firmware profile with reviewer is valid", []string{"devices/ax23v.yaml"}, "feat: firmware\n\nReviewed-By: Alice", "firmware", true, 0},
@@ -78,12 +78,12 @@ func TestAddSyncTrailers(t *testing.T) {
 	got, err := AddSyncTrailers("chore: sync", TrailerOptions{
 		AIAssistedBy:    []string{"Grok"},
 		ReviewedBy:      "Yuta Nakano",
-		AutomationActor: "router-os-bot[bot]",
+		AutomationActor: "systemwrt-bot[bot]",
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{"AI-Assisted-By: Grok", "Generated-By: routerctl sync", "Reviewed-By: Yuta Nakano", "Automation-Actor: router-os-bot[bot]"} {
+	for _, want := range []string{"AI-Assisted-By: Grok", "Generated-By: routerctl sync", "Reviewed-By: Yuta Nakano", "Automation-Actor: systemwrt-bot[bot]"} {
 		if !strings.Contains(got, want) {
 			t.Errorf("message missing %q: %s", want, got)
 		}
