@@ -13,10 +13,10 @@ alias for it. The AX23V-specific Ethernet mapping is:
 
 The base AX23 v1 layout maps WAN to PHY4 and LAN1–LAN4 to ports 0–3. Applying
 that DTS unchanged to AX23V causes WAN and LAN4 to be exchanged. Image
-generation must consume `overlays/ax23v.yaml` to produce a small, reviewable
+generation must consume `overlays/ax23v.json` to produce a small, reviewable
 patch; it must never edit an upstream DTS in place.
 
-`specialId: 4A500000` is a TP-Link safeloader support-list value for a factory
+`"specialId": "4A500000"` is a TP-Link safeloader support-list value for a factory
 image. It is separate from `examples/ax23v/regulatory/JP/` and is not evidence
 of an RF policy by itself.
 

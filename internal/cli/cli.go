@@ -853,7 +853,7 @@ func runRegulatoryLabelExtract(args []string) error {
 	fs.StringVar(&outDir, "out", "", "Output bundle directory")
 	fs.StringVar(&outDir, "output", "", "Output bundle directory (alias)")
 	fs.StringVar(&layoutID, "layout-id", "", "Layout identifier")
-	fs.StringVar(&layoutPath, "layout", "", "Reviewed YAML label-layout definition")
+	fs.StringVar(&layoutPath, "layout", "", "Reviewed JSON label-layout definition")
 	fs.StringVar(&srcSHA256, "source-sha256", "", "SHA-256 hash of source image")
 	fs.StringVar(&vendor, "vendor", "", "Vendor name")
 	fs.StringVar(&model, "model", "", "Model name")
@@ -1045,7 +1045,7 @@ func runRegulatory(args []string) error {
 		fmt.Print(text)
 		return nil
 	}
-	return errors.New("usage: routerctl regulatory import mic <document.pdf|document.txt> | validate <record.json> | derive <record.json> | explain <derived.json> <key> | profile check <profile.yaml> | label extract [flags] | label verify <bundle-dir>")
+	return errors.New("usage: routerctl regulatory import mic <document.pdf|document.txt> | validate <record.json> | derive <record.json> | explain <derived.json> <key> | profile check <profile.json> | label extract [flags] | label verify <bundle-dir>")
 }
 
 func printJSON(w io.Writer, v any) error {
@@ -1076,8 +1076,8 @@ Usage:
   routerctl regulatory validate <record.json>
   routerctl regulatory derive <record.json>
   routerctl regulatory explain <derived.json> <key>
-  routerctl regulatory profile check <profile.yaml>
-  routerctl regulatory label extract --image <image> --layout <layout.yaml> --out <dir>
+  routerctl regulatory profile check <profile.json>
+  routerctl regulatory label extract --image <image> --layout <layout.json> --out <dir>
   routerctl regulatory label verify <bundle-dir>`)
 }
 
@@ -1085,7 +1085,7 @@ const maxManifestCandidates = 8
 
 // nextSteps is the compact, task-oriented entry point shown when routerctl is
 // invoked without a command. It deliberately only suggests routerctl Device
-// manifests, rather than every YAML file in a workspace.
+// manifests, rather than every config file in a workspace.
 func nextSteps(w io.Writer) {
 	root, err := os.Getwd()
 	if err != nil {
@@ -1139,7 +1139,7 @@ func findDeviceManifests(root string) []manifestCandidate {
 			return nil
 		}
 		extension := strings.ToLower(filepath.Ext(path))
-		if extension != ".yaml" && extension != ".yml" {
+		if extension != ".json" && extension != ".yaml" && extension != ".yml" {
 			return nil
 		}
 		m, loadErr := manifest.Load(path)
